@@ -61,6 +61,38 @@ obs_media(
 )
 ```
 
+## Resultados sin Excel
+
+``` r
+
+resultado <- obs_media(
+  design_2022, var = "ytotcorh", des = "region",
+  sig = TRUE, save_xlsx = FALSE
+)
+obs_tests(resultado)$against_national
+
+# Exportar después, sin repetir la estimación
+obs_export(resultado, dir = tempdir(), filename = "ingreso.xlsx")
+```
+
+El resultado sigue siendo una tabla. Conserva las pruebas, las tablas
+del reporte y sus opciones como atributos, sin almacenar los microdatos.
+Puede persistirse con [`saveRDS()`](https://rdrr.io/r/base/readRDS.html)
+y recuperarse con [`readRDS()`](https://rdrr.io/r/base/readRDS.html).
+Use el objeto original, sin modificar, para consultar pruebas o exportar
+con formato. Para exportar solo las filas filtradas use
+`obs_export(filtrado, dir, formato = FALSE)`. `sig` funciona
+independientemente de `formato` y `save_xlsx`;
+[`obs_tests()`](https://gabrielsotomayorl.github.io/dosr/reference/obs_tests.md)
+devuelve `NULL` cuando no se solicitaron pruebas.
+[`multi_bin()`](https://gabrielsotomayorl.github.io/dosr/reference/multi_bin.md)
+también permite `save_xlsx = FALSE` y devuelve su tabla consolidada.
+
+Los contrastes dentro de una encuesta incorporan covarianzas; los
+contrastes entre diseños suponen muestras independientes. Los contrastes
+internos de cuantiles no están disponibles y devuelven NA con
+advertencia.
+
 ## Reportes Excel
 
 Cada función genera automáticamente un `.xlsx` con dos tipos de hojas:
@@ -132,7 +164,8 @@ resultado_serie <- obs_prop(
   var        = "pobreza",
   des        = "region",
   porcentaje = TRUE,
-  sig        = TRUE   # agrega tablas de p-valores al Excel
+  sig        = TRUE,
+  save_xlsx  = FALSE
 )
 ```
 

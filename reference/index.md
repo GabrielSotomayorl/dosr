@@ -2,8 +2,9 @@
 
 ## Funciones principales
 
-Estimaciones para una o más rondas de encuesta. Todas generan un reporte
-en Excel con hoja consolidada y hojas de formato.
+Estimaciones para una o más rondas de encuesta. Todas generan
+opcionalmente un reporte en Excel con hoja consolidada y hojas de
+formato.
 
 - [`obs_prop()`](https://gabrielsotomayorl.github.io/dosr/reference/obs_prop.md)
   : Calcula estimaciones de proporciones para diseños complejos
@@ -15,6 +16,10 @@ en Excel con hoja consolidada y hojas de formato.
   : Calcula razones (ratios) para diseños complejos
 - [`obs_cuantil()`](https://gabrielsotomayorl.github.io/dosr/reference/obs_cuantil.md)
   : Calcula estimaciones de cuantiles para diseños complejos
+- [`obs_tests()`](https://gabrielsotomayorl.github.io/dosr/reference/obs_tests.md)
+  : Consultar pruebas de significancia
+- [`obs_export()`](https://gabrielsotomayorl.github.io/dosr/reference/obs_export.md)
+  : Exportar un resultado sin recalcular
 
 ## Perfilado de variables binarias
 

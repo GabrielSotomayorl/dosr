@@ -87,9 +87,10 @@ obs_ratio(
 
 - sig:
 
-  Booleano. Si \`TRUE\`, calcula y añade pruebas de significancia
-  estadística a las hojas de reporte con formato. Por defecto es
-  \`FALSE\`.
+  Booleano. Calcula pruebas consultables con \[obs_tests()\],
+  independientemente de \`save_xlsx\` y \`formato\`. Entre diseños se
+  supone independencia. Los contrastes de cuantiles dentro del mismo
+  diseño devuelven NA con advertencia. Por defecto es \`FALSE\`.
 
 - filt:
 
@@ -223,7 +224,9 @@ obs_ratio(
 
 ## Value
 
-Un \`data.frame\` con los resultados consolidados (invisiblemente).
+Un data.frame con los resultados consolidados (invisiblemente). Conserva
+las pruebas y tablas del reporte en atributos; use \[obs_tests()\] para
+consultar las pruebas y \[obs_export()\] para exportar sin recalcular.
 
 ## Examples
 

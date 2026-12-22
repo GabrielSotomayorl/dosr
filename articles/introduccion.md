@@ -297,6 +297,7 @@ p. ej. `dir = tempdir()` o una carpeta del proyecto — con:
 - **2\_{variable}**: una hoja de formato por cada variable de
   desagregación
 
-Con `sig = TRUE` y múltiples diseños, las hojas de formato incluyen
-adicionalmente tablas de p-valores para comparaciones intra-año, contra
-el año anterior y contra el total nacional.
+Con `sig = TRUE`, `obs_tests(resultado)` permite consultar comparaciones
+intra-año y contra el nacional, además de comparaciones contra el último
+diseño cuando hay varios. `obs_export(resultado, dir)` genera el Excel
+posteriormente sin recalcular.
