@@ -85,7 +85,7 @@ test_that("backend directo reproduce medias, totales y razones de srvyr", {
   }
 })
 
-test_that("backend directo conserva la convención de CV para estimaciones negativas", {
+test_that("backend directo usa CV absoluto para estimaciones negativas", {
   design <- make_direct_backend_design()
   design$variables$value <- -abs(design$variables$value)
   direct <- dosr:::.survey_direct_scalar(
@@ -100,10 +100,10 @@ test_that("backend directo conserva la convención de CV para estimaciones negat
     )
   )
 
-  expect_equal(direct$cv, reference$estimate_cv, tolerance = 1e-12)
+  expect_equal(direct$cv, abs(reference$estimate_cv), tolerance = 1e-12)
 })
 
-test_that("backend directo conserva NaN o Inf en CV con estimación cero", {
+test_that("backend directo devuelve CV no disponible con estimación cero", {
   design <- make_direct_backend_design()
   design$variables$value <- 0
   direct <- dosr:::.survey_direct_scalar(
@@ -118,7 +118,7 @@ test_that("backend directo conserva NaN o Inf en CV con estimación cero", {
     )
   )
 
-  expect_equal(direct$cv, reference$estimate_cv)
+  expect_true(is.na(direct$cv))
 })
 
 test_that("backend directo rechaza escalares no numéricos", {

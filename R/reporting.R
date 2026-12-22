@@ -347,7 +347,8 @@ generate_prop_report <- function(hojas_list, filename, var, des, sufijo, porcent
                                   nivel_confianza = 0.95,
                                   notas = NULL,
                                   fuente = NULL,
-                                  verbose = TRUE) {
+                                  verbose = TRUE,
+                                  factor_levels = NULL) {
   wb <- openxlsx::createWorkbook()
   openxlsx::addWorksheet(wb, "1_Consolidado")
   write_clean_table(wb, "1_Consolidado", consolidated_df, startRow = 1, startCol = 1)
@@ -366,7 +367,7 @@ generate_prop_report <- function(hojas_list, filename, var, des, sufijo, porcent
   metricas <- c("prop", "N_pob", "se", "n_mues")
   met_suffix_list <- purrr::map(metricas, ~ paste0(.x, "_", sufijo))
   names(met_suffix_list) <- metricas
-  all_factor_levels <- get_all_levels(designs, c(var, des))
+  all_factor_levels <- factor_levels %||% get_all_levels(designs, c(var, des))
   bold_style <- createStyle(textDecoration = "bold")
 
   make_prop_block <- function(df_wide, grp_des, metric_cols, factor_levels_list) {
@@ -484,31 +485,29 @@ generate_prop_report <- function(hojas_list, filename, var, des, sufijo, porcent
         }
       }
 
-      if (length(sufijo) > 1) {
-        test_df_last <- lista_tests$against_last_year[[combo]]
-        if (!is.null(test_df_last)) {
-          titulo_test <- "Test contra \u00faltimo a\u00f1o:"
-          openxlsx::writeData(wb, hoja_nm, titulo_test, startRow = fila, startCol = col_inicio_tests)
-          cols_to_merge <- col_inicio_tests:(col_inicio_tests + ncol(test_df_last) - 1)
-          openxlsx::mergeCells(wb, hoja_nm, cols = cols_to_merge, rows = fila)
-          openxlsx::addStyle(wb, hoja_nm, style = hdrStyle, rows = fila, cols = cols_to_merge, gridExpand = TRUE)
-          write_clean_table(wb, hoja_nm, test_df_last, startRow = fila + 1, startCol = col_inicio_tests)
-          .apply_test_styles(wb, hoja_nm, test_df_last, col_inicio_tests, fila + 2L,
-                             color_significancia, nivel_confianza)
-          fila <- fila + nrow(test_df_last) + 3
-        }
+      test_df_last <- lista_tests$against_last_year[[combo]]
+      if (!is.null(test_df_last)) {
+        titulo_test <- "Test contra \u00faltimo a\u00f1o:"
+        openxlsx::writeData(wb, hoja_nm, titulo_test, startRow = fila, startCol = col_inicio_tests)
+        cols_to_merge <- col_inicio_tests:(col_inicio_tests + ncol(test_df_last) - 1)
+        openxlsx::mergeCells(wb, hoja_nm, cols = cols_to_merge, rows = fila)
+        openxlsx::addStyle(wb, hoja_nm, style = hdrStyle, rows = fila, cols = cols_to_merge, gridExpand = TRUE)
+        write_clean_table(wb, hoja_nm, test_df_last, startRow = fila + 1, startCol = col_inicio_tests)
+        .apply_test_styles(wb, hoja_nm, test_df_last, col_inicio_tests, fila + 2L,
+                           color_significancia, nivel_confianza)
+        fila <- fila + nrow(test_df_last) + 3
+      }
 
-        test_df_nac <- lista_tests$against_national[[combo]]
-        if (!is.null(test_df_nac)) {
-          titulo_test <- "Test contra estimaci\u00f3n nacional:"
-          openxlsx::writeData(wb, hoja_nm, titulo_test, startRow = fila, startCol = col_inicio_tests)
-          cols_to_merge <- col_inicio_tests:(col_inicio_tests + ncol(test_df_nac) - 1)
-          openxlsx::mergeCells(wb, hoja_nm, cols = cols_to_merge, rows = fila)
-          openxlsx::addStyle(wb, hoja_nm, style = hdrStyle, rows = fila, cols = cols_to_merge, gridExpand = TRUE)
-          write_clean_table(wb, hoja_nm, test_df_nac, startRow = fila + 1, startCol = col_inicio_tests)
-          .apply_test_styles(wb, hoja_nm, test_df_nac, col_inicio_tests, fila + 2L,
-                             color_significancia, nivel_confianza)
-        }
+      test_df_nac <- lista_tests$against_national[[combo]]
+      if (!is.null(test_df_nac)) {
+        titulo_test <- "Test contra estimaci\u00f3n nacional:"
+        openxlsx::writeData(wb, hoja_nm, titulo_test, startRow = fila, startCol = col_inicio_tests)
+        cols_to_merge <- col_inicio_tests:(col_inicio_tests + ncol(test_df_nac) - 1)
+        openxlsx::mergeCells(wb, hoja_nm, cols = cols_to_merge, rows = fila)
+        openxlsx::addStyle(wb, hoja_nm, style = hdrStyle, rows = fila, cols = cols_to_merge, gridExpand = TRUE)
+        write_clean_table(wb, hoja_nm, test_df_nac, startRow = fila + 1, startCol = col_inicio_tests)
+        .apply_test_styles(wb, hoja_nm, test_df_nac, col_inicio_tests, fila + 2L,
+                           color_significancia, nivel_confianza)
       }
     }
   }
@@ -584,7 +583,8 @@ generate_mean_report <- function(hojas_list, filename, var, des, sufijo, decimal
                                   nivel_confianza = 0.95,
                                   notas = NULL,
                                   fuente = NULL,
-                                  verbose = TRUE) {
+                                  verbose = TRUE,
+                                  factor_levels = NULL) {
   wb <- openxlsx::createWorkbook()
   openxlsx::addWorksheet(wb, "1_Consolidado")
   write_clean_table(wb, "1_Consolidado", consolidated_df, startRow = 1, startCol = 1)
@@ -599,7 +599,7 @@ generate_mean_report <- function(hojas_list, filename, var, des, sufijo, decimal
   met_suffix_list <- purrr::map(metricas, ~ paste0(.x, "_", sufijo))
   names(met_suffix_list) <- metricas
   total_row <- hojas_list[["nac"]]
-  all_factor_levels <- get_all_levels(designs, des)
+  all_factor_levels <- factor_levels %||% get_all_levels(designs, des)
   bold_style <- createStyle(textDecoration = "bold")
 
   for (combo in names(hojas_list)) {
@@ -677,31 +677,29 @@ generate_mean_report <- function(hojas_list, filename, var, des, sufijo, decimal
         }
       }
 
-      if (length(sufijo) > 1) {
-        test_df_last <- lista_tests$against_last_year[[combo]]
-        if (!is.null(test_df_last)) {
-          titulo_test <- "Test contra \u00faltimo a\u00f1o:"
-          openxlsx::writeData(wb, hoja_nm, titulo_test, startRow = fila, startCol = col_inicio_tests)
-          cols_to_merge <- col_inicio_tests:(col_inicio_tests + ncol(test_df_last) - 1)
-          openxlsx::mergeCells(wb, hoja_nm, cols = cols_to_merge, rows = fila)
-          openxlsx::addStyle(wb, hoja_nm, style = hdrStyle, rows = fila, cols = cols_to_merge, gridExpand = TRUE)
-          write_clean_table(wb, hoja_nm, test_df_last, startRow = fila + 1, startCol = col_inicio_tests)
-          .apply_test_styles(wb, hoja_nm, test_df_last, col_inicio_tests, fila + 2L,
-                             color_significancia, nivel_confianza)
-          fila <- fila + nrow(test_df_last) + 3
-        }
+      test_df_last <- lista_tests$against_last_year[[combo]]
+      if (!is.null(test_df_last)) {
+        titulo_test <- "Test contra \u00faltimo a\u00f1o:"
+        openxlsx::writeData(wb, hoja_nm, titulo_test, startRow = fila, startCol = col_inicio_tests)
+        cols_to_merge <- col_inicio_tests:(col_inicio_tests + ncol(test_df_last) - 1)
+        openxlsx::mergeCells(wb, hoja_nm, cols = cols_to_merge, rows = fila)
+        openxlsx::addStyle(wb, hoja_nm, style = hdrStyle, rows = fila, cols = cols_to_merge, gridExpand = TRUE)
+        write_clean_table(wb, hoja_nm, test_df_last, startRow = fila + 1, startCol = col_inicio_tests)
+        .apply_test_styles(wb, hoja_nm, test_df_last, col_inicio_tests, fila + 2L,
+                           color_significancia, nivel_confianza)
+        fila <- fila + nrow(test_df_last) + 3
+      }
 
-        test_df_nac <- lista_tests$against_national[[combo]]
-        if (!is.null(test_df_nac)) {
-          titulo_test <- "Test contra estimaci\u00f3n nacional:"
-          openxlsx::writeData(wb, hoja_nm, titulo_test, startRow = fila, startCol = col_inicio_tests)
-          cols_to_merge <- col_inicio_tests:(col_inicio_tests + ncol(test_df_nac) - 1)
-          openxlsx::mergeCells(wb, hoja_nm, cols = cols_to_merge, rows = fila)
-          openxlsx::addStyle(wb, hoja_nm, style = hdrStyle, rows = fila, cols = cols_to_merge, gridExpand = TRUE)
-          write_clean_table(wb, hoja_nm, test_df_nac, startRow = fila + 1, startCol = col_inicio_tests)
-          .apply_test_styles(wb, hoja_nm, test_df_nac, col_inicio_tests, fila + 2L,
-                             color_significancia, nivel_confianza)
-        }
+      test_df_nac <- lista_tests$against_national[[combo]]
+      if (!is.null(test_df_nac)) {
+        titulo_test <- "Test contra estimaci\u00f3n nacional:"
+        openxlsx::writeData(wb, hoja_nm, titulo_test, startRow = fila, startCol = col_inicio_tests)
+        cols_to_merge <- col_inicio_tests:(col_inicio_tests + ncol(test_df_nac) - 1)
+        openxlsx::mergeCells(wb, hoja_nm, cols = cols_to_merge, rows = fila)
+        openxlsx::addStyle(wb, hoja_nm, style = hdrStyle, rows = fila, cols = cols_to_merge, gridExpand = TRUE)
+        write_clean_table(wb, hoja_nm, test_df_nac, startRow = fila + 1, startCol = col_inicio_tests)
+        .apply_test_styles(wb, hoja_nm, test_df_nac, col_inicio_tests, fila + 2L,
+                           color_significancia, nivel_confianza)
       }
     }
   }
@@ -722,7 +720,8 @@ generate_total_report <- function(hojas_list, filename, var, des, sufijo, decima
                                    nivel_confianza = 0.95,
                                    notas = NULL,
                                    fuente = NULL,
-                                  verbose = TRUE) {
+                                  verbose = TRUE,
+                                  factor_levels = NULL) {
   wb <- openxlsx::createWorkbook()
   openxlsx::addWorksheet(wb, "1_Consolidado")
   write_clean_table(wb, "1_Consolidado", consolidated_df, startRow = 1, startCol = 1)
@@ -738,7 +737,7 @@ generate_total_report <- function(hojas_list, filename, var, des, sufijo, decima
   met_suffix_list <- purrr::map(metricas, ~ paste0(.x, "_", sufijo))
   names(met_suffix_list) <- metricas
   total_row <- hojas_list[["nac"]]
-  all_factor_levels <- get_all_levels(designs, des)
+  all_factor_levels <- factor_levels %||% get_all_levels(designs, des)
   bold_style <- createStyle(textDecoration = "bold")
 
   for (combo in names(hojas_list)) {
@@ -816,31 +815,29 @@ generate_total_report <- function(hojas_list, filename, var, des, sufijo, decima
         }
       }
 
-      if (length(sufijo) > 1) {
-        test_df_last <- lista_tests$against_last_year[[combo]]
-        if (!is.null(test_df_last)) {
-          titulo_test <- "Test contra \u00faltimo a\u00f1o:"
-          openxlsx::writeData(wb, hoja_nm, titulo_test, startRow = fila, startCol = col_inicio_tests)
-          cols_to_merge <- col_inicio_tests:(col_inicio_tests + ncol(test_df_last) - 1)
-          openxlsx::mergeCells(wb, hoja_nm, cols = cols_to_merge, rows = fila)
-          openxlsx::addStyle(wb, hoja_nm, style = hdrStyle, rows = fila, cols = cols_to_merge, gridExpand = TRUE)
-          write_clean_table(wb, hoja_nm, test_df_last, startRow = fila + 1, startCol = col_inicio_tests)
-          .apply_test_styles(wb, hoja_nm, test_df_last, col_inicio_tests, fila + 2L,
-                             color_significancia, nivel_confianza)
-          fila <- fila + nrow(test_df_last) + 3
-        }
+      test_df_last <- lista_tests$against_last_year[[combo]]
+      if (!is.null(test_df_last)) {
+        titulo_test <- "Test contra \u00faltimo a\u00f1o:"
+        openxlsx::writeData(wb, hoja_nm, titulo_test, startRow = fila, startCol = col_inicio_tests)
+        cols_to_merge <- col_inicio_tests:(col_inicio_tests + ncol(test_df_last) - 1)
+        openxlsx::mergeCells(wb, hoja_nm, cols = cols_to_merge, rows = fila)
+        openxlsx::addStyle(wb, hoja_nm, style = hdrStyle, rows = fila, cols = cols_to_merge, gridExpand = TRUE)
+        write_clean_table(wb, hoja_nm, test_df_last, startRow = fila + 1, startCol = col_inicio_tests)
+        .apply_test_styles(wb, hoja_nm, test_df_last, col_inicio_tests, fila + 2L,
+                           color_significancia, nivel_confianza)
+        fila <- fila + nrow(test_df_last) + 3
+      }
 
-        test_df_nac <- lista_tests$against_national[[combo]]
-        if (!is.null(test_df_nac)) {
-          titulo_test <- "Test contra estimaci\u00f3n nacional:"
-          openxlsx::writeData(wb, hoja_nm, titulo_test, startRow = fila, startCol = col_inicio_tests)
-          cols_to_merge <- col_inicio_tests:(col_inicio_tests + ncol(test_df_nac) - 1)
-          openxlsx::mergeCells(wb, hoja_nm, cols = cols_to_merge, rows = fila)
-          openxlsx::addStyle(wb, hoja_nm, style = hdrStyle, rows = fila, cols = cols_to_merge, gridExpand = TRUE)
-          write_clean_table(wb, hoja_nm, test_df_nac, startRow = fila + 1, startCol = col_inicio_tests)
-          .apply_test_styles(wb, hoja_nm, test_df_nac, col_inicio_tests, fila + 2L,
-                             color_significancia, nivel_confianza)
-        }
+      test_df_nac <- lista_tests$against_national[[combo]]
+      if (!is.null(test_df_nac)) {
+        titulo_test <- "Test contra estimaci\u00f3n nacional:"
+        openxlsx::writeData(wb, hoja_nm, titulo_test, startRow = fila, startCol = col_inicio_tests)
+        cols_to_merge <- col_inicio_tests:(col_inicio_tests + ncol(test_df_nac) - 1)
+        openxlsx::mergeCells(wb, hoja_nm, cols = cols_to_merge, rows = fila)
+        openxlsx::addStyle(wb, hoja_nm, style = hdrStyle, rows = fila, cols = cols_to_merge, gridExpand = TRUE)
+        write_clean_table(wb, hoja_nm, test_df_nac, startRow = fila + 1, startCol = col_inicio_tests)
+        .apply_test_styles(wb, hoja_nm, test_df_nac, col_inicio_tests, fila + 2L,
+                           color_significancia, nivel_confianza)
       }
     }
   }
@@ -861,7 +858,8 @@ generate_ratio_report <- function(hojas_list, filename, var, des, sufijo, decima
                                    nivel_confianza = 0.95,
                                    notas = NULL,
                                    fuente = NULL,
-                                  verbose = TRUE) {
+                                  verbose = TRUE,
+                                  factor_levels = NULL) {
   wb <- openxlsx::createWorkbook()
   openxlsx::addWorksheet(wb, "1_Consolidado")
   write_clean_table(wb, "1_Consolidado", consolidated_df, startRow = 1, startCol = 1)
@@ -876,7 +874,7 @@ generate_ratio_report <- function(hojas_list, filename, var, des, sufijo, decima
   met_suffix_list <- purrr::map(metricas, ~ paste0(.x, "_", sufijo))
   names(met_suffix_list) <- metricas
   total_row <- hojas_list[["nac"]]
-  all_factor_levels <- get_all_levels(designs, des)
+  all_factor_levels <- factor_levels %||% get_all_levels(designs, des)
   bold_style <- createStyle(textDecoration = "bold")
 
   for (combo in names(hojas_list)) {
@@ -954,31 +952,29 @@ generate_ratio_report <- function(hojas_list, filename, var, des, sufijo, decima
         }
       }
 
-      if (length(sufijo) > 1) {
-        test_df_last <- lista_tests$against_last_year[[combo]]
-        if (!is.null(test_df_last)) {
-          titulo_test <- "Test contra \u00faltimo a\u00f1o:"
-          openxlsx::writeData(wb, hoja_nm, titulo_test, startRow = fila, startCol = col_inicio_tests)
-          cols_to_merge <- col_inicio_tests:(col_inicio_tests + ncol(test_df_last) - 1)
-          openxlsx::mergeCells(wb, hoja_nm, cols = cols_to_merge, rows = fila)
-          openxlsx::addStyle(wb, hoja_nm, style = hdrStyle, rows = fila, cols = cols_to_merge, gridExpand = TRUE)
-          write_clean_table(wb, hoja_nm, test_df_last, startRow = fila + 1, startCol = col_inicio_tests)
-          .apply_test_styles(wb, hoja_nm, test_df_last, col_inicio_tests, fila + 2L,
-                             color_significancia, nivel_confianza)
-          fila <- fila + nrow(test_df_last) + 3
-        }
+      test_df_last <- lista_tests$against_last_year[[combo]]
+      if (!is.null(test_df_last)) {
+        titulo_test <- "Test contra \u00faltimo a\u00f1o:"
+        openxlsx::writeData(wb, hoja_nm, titulo_test, startRow = fila, startCol = col_inicio_tests)
+        cols_to_merge <- col_inicio_tests:(col_inicio_tests + ncol(test_df_last) - 1)
+        openxlsx::mergeCells(wb, hoja_nm, cols = cols_to_merge, rows = fila)
+        openxlsx::addStyle(wb, hoja_nm, style = hdrStyle, rows = fila, cols = cols_to_merge, gridExpand = TRUE)
+        write_clean_table(wb, hoja_nm, test_df_last, startRow = fila + 1, startCol = col_inicio_tests)
+        .apply_test_styles(wb, hoja_nm, test_df_last, col_inicio_tests, fila + 2L,
+                           color_significancia, nivel_confianza)
+        fila <- fila + nrow(test_df_last) + 3
+      }
 
-        test_df_nac <- lista_tests$against_national[[combo]]
-        if (!is.null(test_df_nac)) {
-          titulo_test <- "Test contra estimaci\u00f3n nacional:"
-          openxlsx::writeData(wb, hoja_nm, titulo_test, startRow = fila, startCol = col_inicio_tests)
-          cols_to_merge <- col_inicio_tests:(col_inicio_tests + ncol(test_df_nac) - 1)
-          openxlsx::mergeCells(wb, hoja_nm, cols = cols_to_merge, rows = fila)
-          openxlsx::addStyle(wb, hoja_nm, style = hdrStyle, rows = fila, cols = cols_to_merge, gridExpand = TRUE)
-          write_clean_table(wb, hoja_nm, test_df_nac, startRow = fila + 1, startCol = col_inicio_tests)
-          .apply_test_styles(wb, hoja_nm, test_df_nac, col_inicio_tests, fila + 2L,
-                             color_significancia, nivel_confianza)
-        }
+      test_df_nac <- lista_tests$against_national[[combo]]
+      if (!is.null(test_df_nac)) {
+        titulo_test <- "Test contra estimaci\u00f3n nacional:"
+        openxlsx::writeData(wb, hoja_nm, titulo_test, startRow = fila, startCol = col_inicio_tests)
+        cols_to_merge <- col_inicio_tests:(col_inicio_tests + ncol(test_df_nac) - 1)
+        openxlsx::mergeCells(wb, hoja_nm, cols = cols_to_merge, rows = fila)
+        openxlsx::addStyle(wb, hoja_nm, style = hdrStyle, rows = fila, cols = cols_to_merge, gridExpand = TRUE)
+        write_clean_table(wb, hoja_nm, test_df_nac, startRow = fila + 1, startCol = col_inicio_tests)
+        .apply_test_styles(wb, hoja_nm, test_df_nac, col_inicio_tests, fila + 2L,
+                           color_significancia, nivel_confianza)
       }
     }
   }
@@ -999,7 +995,8 @@ generate_quantile_report <- function(hojas_list, filename, var, des, sufijo, cua
                                       nivel_confianza = 0.95,
                                       notas = NULL,
                                       fuente = NULL,
-                                  verbose = TRUE) {
+                                  verbose = TRUE,
+                                  factor_levels = NULL) {
   wb <- openxlsx::createWorkbook()
   openxlsx::addWorksheet(wb, "1_Consolidado")
   write_clean_table(wb, "1_Consolidado", consolidated_df, startRow = 1, startCol = 1)
@@ -1015,7 +1012,7 @@ generate_quantile_report <- function(hojas_list, filename, var, des, sufijo, cua
   met_suffix_list <- purrr::map(metricas, ~ paste0(.x, "_", sufijo))
   names(met_suffix_list) <- metricas
   total_row <- hojas_list[["nac"]]
-  all_factor_levels <- get_all_levels(designs, des)
+  all_factor_levels <- factor_levels %||% get_all_levels(designs, des)
   bold_style <- createStyle(textDecoration = "bold")
 
   for (combo in names(hojas_list)) {
@@ -1093,31 +1090,29 @@ generate_quantile_report <- function(hojas_list, filename, var, des, sufijo, cua
         }
       }
 
-      if (length(sufijo) > 1) {
-        test_df_last <- lista_tests$against_last_year[[combo]]
-        if (!is.null(test_df_last)) {
-          titulo_test <- "Test contra \u00faltimo a\u00f1o:"
-          openxlsx::writeData(wb, hoja_nm, titulo_test, startRow = fila, startCol = col_inicio_tests)
-          cols_to_merge <- col_inicio_tests:(col_inicio_tests + ncol(test_df_last) - 1)
-          openxlsx::mergeCells(wb, hoja_nm, cols = cols_to_merge, rows = fila)
-          openxlsx::addStyle(wb, hoja_nm, style = hdrStyle, rows = fila, cols = cols_to_merge, gridExpand = TRUE)
-          write_clean_table(wb, hoja_nm, test_df_last, startRow = fila + 1, startCol = col_inicio_tests)
-          .apply_test_styles(wb, hoja_nm, test_df_last, col_inicio_tests, fila + 2L,
-                             color_significancia, nivel_confianza)
-          fila <- fila + nrow(test_df_last) + 3
-        }
+      test_df_last <- lista_tests$against_last_year[[combo]]
+      if (!is.null(test_df_last)) {
+        titulo_test <- "Test contra \u00faltimo a\u00f1o:"
+        openxlsx::writeData(wb, hoja_nm, titulo_test, startRow = fila, startCol = col_inicio_tests)
+        cols_to_merge <- col_inicio_tests:(col_inicio_tests + ncol(test_df_last) - 1)
+        openxlsx::mergeCells(wb, hoja_nm, cols = cols_to_merge, rows = fila)
+        openxlsx::addStyle(wb, hoja_nm, style = hdrStyle, rows = fila, cols = cols_to_merge, gridExpand = TRUE)
+        write_clean_table(wb, hoja_nm, test_df_last, startRow = fila + 1, startCol = col_inicio_tests)
+        .apply_test_styles(wb, hoja_nm, test_df_last, col_inicio_tests, fila + 2L,
+                           color_significancia, nivel_confianza)
+        fila <- fila + nrow(test_df_last) + 3
+      }
 
-        test_df_nac <- lista_tests$against_national[[combo]]
-        if (!is.null(test_df_nac)) {
-          titulo_test <- "Test contra estimaci\u00f3n nacional:"
-          openxlsx::writeData(wb, hoja_nm, titulo_test, startRow = fila, startCol = col_inicio_tests)
-          cols_to_merge <- col_inicio_tests:(col_inicio_tests + ncol(test_df_nac) - 1)
-          openxlsx::mergeCells(wb, hoja_nm, cols = cols_to_merge, rows = fila)
-          openxlsx::addStyle(wb, hoja_nm, style = hdrStyle, rows = fila, cols = cols_to_merge, gridExpand = TRUE)
-          write_clean_table(wb, hoja_nm, test_df_nac, startRow = fila + 1, startCol = col_inicio_tests)
-          .apply_test_styles(wb, hoja_nm, test_df_nac, col_inicio_tests, fila + 2L,
-                             color_significancia, nivel_confianza)
-        }
+      test_df_nac <- lista_tests$against_national[[combo]]
+      if (!is.null(test_df_nac)) {
+        titulo_test <- "Test contra estimaci\u00f3n nacional:"
+        openxlsx::writeData(wb, hoja_nm, titulo_test, startRow = fila, startCol = col_inicio_tests)
+        cols_to_merge <- col_inicio_tests:(col_inicio_tests + ncol(test_df_nac) - 1)
+        openxlsx::mergeCells(wb, hoja_nm, cols = cols_to_merge, rows = fila)
+        openxlsx::addStyle(wb, hoja_nm, style = hdrStyle, rows = fila, cols = cols_to_merge, gridExpand = TRUE)
+        write_clean_table(wb, hoja_nm, test_df_nac, startRow = fila + 1, startCol = col_inicio_tests)
+        .apply_test_styles(wb, hoja_nm, test_df_nac, col_inicio_tests, fila + 2L,
+                           color_significancia, nivel_confianza)
       }
     }
   }

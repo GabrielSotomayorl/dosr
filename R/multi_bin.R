@@ -24,6 +24,7 @@
 #' @param filt Expresión de filtro. Acepta tanto una expresión R sin comillas
 #'   (`filt = edad > 18`) como un string (`filt = "edad > 18"`). Ambas formas
 #'   son equivalentes y retrocompatibles.
+#' @param save_xlsx Booleano. Si `FALSE`, devuelve resultados sin crear Excel.
 #' @param dir Un string con la ruta del directorio de salida. Obligatorio (no
 #'   tiene valor por defecto, para no escribir en el directorio de trabajo sin
 #'   consentimiento explícito). Use por ejemplo `dir = tempdir()`. Se crea si no existe.
@@ -71,7 +72,8 @@ multi_bin <- function(
   verbose = TRUE,
   notas = NULL,
   mostrar_evaluacion_general = TRUE,
-  mostrar_pct_fiable = FALSE
+  mostrar_pct_fiable = FALSE,
+  save_xlsx = TRUE
 ) {
   # --- Helpers Internos ---
   .calculate_estimates_multi <- function(d, vars, by = NULL) {
@@ -80,7 +82,14 @@ multi_bin <- function(
       if (!ok) warning(paste("Variable", v, "no encontrada. Se omitir\u00e1."), call. = FALSE)
       ok
     }, vars)
-    if (length(vars_valid) == 0L) return(tibble::tibble())
+    if (length(vars_valid) == 0L) stop("No hay variables binarias disponibles.", call. = FALSE)
+    invalid <- vars_valid[!vapply(d$variables[vars_valid], function(x) {
+      (is.numeric(x) || is.logical(x)) && all(is.na(x) | x %in% c(0, 1))
+    }, logical(1))]
+    if (length(invalid)) stop(
+      "Las variables binarias deben contener solo 0, 1 o NA: ",
+      paste(invalid, collapse = ", "), ".", call. = FALSE
+    )
 
     if (is.null(d$cluster) || is.null(d$strata)) {
       stop(
@@ -131,6 +140,10 @@ multi_bin <- function(
         rlang::expr(sum(!is.na(!!rlang::sym(v))))),
       paste0(vars_valid, "_universo")
     )
+    gl_exprs <- setNames(lapply(vars_valid, function(v) rlang::expr({
+      valid <- !is.na(!!rlang::sym(v))
+      dplyr::n_distinct(.psu_nested[valid]) - dplyr::n_distinct(.stratum[valid])
+    })), paste0(vars_valid, "_gl"))
     counts_base <- d$variables %>%
       dplyr::mutate(
         .psu_nested = d$cluster[[1L]],
@@ -141,8 +154,7 @@ multi_bin <- function(
       dplyr::summarise(
         !!!nmues_exprs,
         !!!universo_exprs,
-        gl = dplyr::n_distinct(.data[[".psu_nested"]]) -
-          dplyr::n_distinct(.data[[".stratum"]]),
+        !!!gl_exprs,
         .groups = "drop"
       )
 
@@ -164,7 +176,7 @@ multi_bin <- function(
         n_expandido_se = dplyr::all_of(paste0(v, "_tot_se")),
         n_mues         = dplyr::all_of(paste0(v, "_n")),
         n_universo     = dplyr::all_of(paste0(v, "_universo")),
-        gl
+        gl = dplyr::all_of(paste0(v, "_gl"))
       ) %>%
         dplyr::mutate(
           estimacion    = estimacion * 100,
@@ -212,7 +224,7 @@ multi_bin <- function(
 
   # --- Lógica Principal ---
 
-  validate_dir(dir)
+  validate_dir(dir, save_xlsx)
   notas <- .validate_notes(notas)
   validate_designs(design)
   if (is.list(design) && !inherits(design, "tbl_svy")) {
@@ -267,6 +279,8 @@ multi_bin <- function(
   }
   all_results <- dplyr::bind_rows(lista_para_unir) %>%
     dplyr::relocate(desagregacion_tipo, desagregacion_categoria)
+
+  if (!save_xlsx) return(invisible(all_results))
 
   # --- Creación del Reporte en Excel ---
   if (verbose) {

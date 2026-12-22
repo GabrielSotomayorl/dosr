@@ -212,5 +212,5 @@ test_that("multi_bin respeta PSU repetidas entre estratos", {
                       dir = tmp, verbose = FALSE)
   nac <- result[result$desagregacion_tipo == "Nacional", ]
 
-  expect_equal(nac$gl, survey::degf(design))
+  expect_equal(nac$gl, survey::degf(subset(design, !is.na(x1))))
 })

@@ -18,7 +18,8 @@ multi_bin(
   verbose = TRUE,
   notas = NULL,
   mostrar_evaluacion_general = TRUE,
-  mostrar_pct_fiable = FALSE
+  mostrar_pct_fiable = FALSE,
+  save_xlsx = TRUE
 )
 }
 \arguments{
@@ -61,6 +62,8 @@ la evaluación general de fiabilidad como primera nota.}
 
 \item{mostrar_pct_fiable}{Booleano. Si `TRUE`, la evaluación general incluye
 el porcentaje de estimaciones fiables.}
+
+\item{save_xlsx}{Booleano. Si `FALSE`, devuelve resultados sin crear Excel.}
 }
 \value{
 Un data.frame con todos los resultados consolidados (invisiblemente).

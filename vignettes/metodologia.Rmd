@@ -98,13 +98,29 @@ obs_media(
 
 ---
 
+Las estimaciones numéricas usan casos completos de las variables analizadas,
+también para N muestral, población expandida y grados de libertad. En razones
+se requiere numerador y denominador observados. En proporciones,
+`rm_na_var = FALSE` permite tratar NA como categoría. El CV usa el valor absoluto
+de la estimación; si esta es cero, el CV y su clasificación por CV son NA.
+
 ## Pruebas de significancia estadística
 
-Cuando se activa `sig = TRUE` junto con múltiples diseños, `dosr` calcula tres tipos de comparaciones mediante un **test t de Welch** adaptado a diseños complejos:
+Con `sig = TRUE`, las comparaciones usan una distribución t de Student:
 
-$$t = \frac{\hat{\theta}_1 - \hat{\theta}_2}{\sqrt{\widehat{\text{EE}}_1^2 + \widehat{\text{EE}}_2^2}}, \qquad \text{gl}_{\text{test}} = \min(\text{gl}_1,\, \text{gl}_2)$$
+$$t = \frac{\hat{\theta}_1 - \hat{\theta}_2}{\sqrt{\widehat{\text{EE}}_1^2 + \widehat{\text{EE}}_2^2 - 2\widehat{\operatorname{Cov}}(\hat{\theta}_1,\hat{\theta}_2)}}, \qquad \text{gl}_{\text{test}} = \min(\text{gl}_1,\text{gl}_2).$$
 
-Los p-valores se obtienen de la distribución $t$ de Student con $\text{gl}_{\text{test}}$ grados de libertad. Este enfoque es conservador: usa el mínimo de grados de libertad de los dos grupos comparados, lo que es apropiado cuando los dominios tienen estructuras de varianza distintas.
+Dentro de una encuesta, la covarianza se obtiene mediante linealización de
+Taylor y el estimador de varianza de `survey`, preservando la estructura del
+diseño. Esto incluye dominios que se superponen, como un grupo y el nacional.
+Entre diseños se supone independencia y la covarianza se fija en cero: no es
+un procedimiento para paneles o muestras solapadas entre años. El mínimo de
+grados de libertad es la convención del paquete, no la aproximación de Welch.
+
+Si la varianza del contraste es nula, se devuelve 1 para estimaciones iguales
+y NA para estimaciones distintas. Los contrastes internos de cuantiles
+requieren una covarianza conjunta todavía no implementada: devuelven NA con
+advertencia. Sus comparaciones entre diseños independientes siguen disponibles.
 
 ### Tipos de comparación
 
@@ -114,7 +130,10 @@ Los p-valores se obtienen de la distribución $t$ de Student con $\text{gl}_{\te
 | **Contra último año** | Cada categoría vs. el año más reciente de la serie | Solo con múltiples diseños |
 | **Contra nacional** | Cada categoría vs. el total nacional del mismo año | Con desagregación activa |
 
-Las tablas de p-valores se escriben en hojas adicionales del Excel de formato. Un p-valor < 0.05 indica diferencia estadísticamente significativa al nivel de confianza configurado.
+Las tablas se consultan con `obs_tests(resultado)` y se incluyen en el Excel
+con formato. El umbral de significancia es `1 - nivel_confianza`; los p-valores
+no incluyen ajuste por comparaciones múltiples. `obs_export(resultado, dir)`
+exporta posteriormente el resultado original sin repetir cálculos.
 
 ---
 
@@ -124,7 +143,7 @@ Cuando `save_xlsx = TRUE`, el archivo generado contiene dos tipos de hojas:
 
 - **Hoja `1_Consolidado`**: tabla completa con todas las estimaciones y métricas de calidad (estimación puntual, error estándar, CV, N muestral, N expandido, fiabilidad) para cada combinación de desagregación solicitada.
 
-- **Hojas de formato** (`2_nac`, `2_{variable}`): presentación lista para publicar, con bloques separados por métrica. Cuando `sig = TRUE` y hay múltiples diseños, se agregan tablas de p-valores para las tres comparaciones descritas arriba.
+- **Hojas de formato** (`2_nac`, `2_{variable}`): presentación lista para publicar, con bloques separados por métrica. Cuando `sig = TRUE`, se agregan tablas de p-valores para las tres comparaciones descritas arriba.
 
 Ver capturas de pantalla de ambos tipos de hoja en la [página principal del sitio](https://gabrielsotomayorl.github.io/dosr/).
 

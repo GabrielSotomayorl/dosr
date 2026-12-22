@@ -60,7 +60,10 @@ obs_ratio(
 las variables `num` y `den` (si existen) como títulos y rótulos en los reportes
 de Excel; si no hay etiqueta disponible, usa el nombre de la variable.}
 
-\item{sig}{Booleano. Si `TRUE`, calcula y añade pruebas de significancia estadística a las hojas de reporte con formato. Por defecto es `FALSE`.}
+\item{sig}{Booleano. Calcula pruebas consultables con [obs_tests()],
+independientemente de `save_xlsx` y `formato`. Entre diseños se supone
+independencia. Los contrastes de cuantiles dentro del mismo diseño
+devuelven NA con advertencia. Por defecto es `FALSE`.}
 
 \item{filt}{Expresión de filtro. Acepta tanto una expresión R sin comillas
 (`filt = edad > 18`) como un string (`filt = "edad > 18"`). Ambas formas
@@ -125,7 +128,9 @@ la evaluación general de fiabilidad dentro de las notas del tabulado.}
 que `1 - nivel_confianza` en las tablas de significancia. Por defecto `FALSE`.}
 }
 \value{
-Un `data.frame` con los resultados consolidados (invisiblemente).
+Un data.frame con los resultados consolidados (invisiblemente).
+  Conserva las pruebas y tablas del reporte en atributos; use [obs_tests()]
+  para consultar las pruebas y [obs_export()] para exportar sin recalcular.
 }
 \description{
 Calcula la razón entre dos variables numéricas (numerador/denominador)

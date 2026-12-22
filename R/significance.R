@@ -2,17 +2,19 @@
 # Archivo: significance.R
 # ---------------------------------------------------------------------------- #
 
-.perform_t_test <- function(est1, se1, gl1, est2, se2, gl2) {
-  if (anyNA(c(est1, se1, gl1, est2, se2, gl2)) || !is.finite(se1) || !is.finite(se2)) return(NA_real_)
-  se_diff <- sqrt(se1^2 + se2^2)
-  if (!is.finite(se_diff) || se_diff < 1e-9) return(1)
-  t_stat <- (est1 - est2) / se_diff
-  df <- suppressWarnings(min(gl1, gl2, na.rm = TRUE))
-  if (is.na(df) || !is.finite(df) || df <= 0) return(NA_real_)
-  2 * stats::pt(abs(t_stat), df = df, lower.tail = FALSE)
+.perform_t_test <- function(est1, se1, gl1, est2, se2, gl2, covariance = 0) {
+  if (any(!is.finite(c(est1, se1, gl1, est2, se2, gl2, covariance))) ||
+      min(se1, se2) < 0 || min(gl1, gl2) <= 0) return(NA_real_)
+  variance <- se1^2 + se2^2 - 2 * covariance
+  tolerance <- 64 * .Machine$double.eps * max(se1^2, se2^2, abs(covariance))
+  if (variance < -tolerance) return(NA_real_)
+  if (variance <= tolerance) return(if (est1 == est2) 1 else NA_real_)
+  2 * stats::pt(abs(est1 - est2) / sqrt(variance),
+                df = min(gl1, gl2), lower.tail = FALSE)
 }
 
-.calculate_intra_year_tests <- function(df, main_var, group_vars = character(0), est_col, se_col, gl_col) {
+.calculate_intra_year_tests <- function(df, main_var, group_vars = character(0), est_col, se_col, gl_col, covariance = NULL) {
+  df$.test_row <- seq_len(nrow(df))
   df_clean <- df %>% dplyr::filter(!is.na(.data[[main_var]]))
   if (length(group_vars) > 0) {
     df_clean <- df_clean %>%
@@ -39,7 +41,9 @@
 
   p_values <- purrr::map_dbl(pairs, ~ .perform_t_test(
     est1 = df_clean[[est_col]][.x[1]], se1 = df_clean[[se_col]][.x[1]], gl1 = df_clean[[gl_col]][.x[1]],
-    est2 = df_clean[[est_col]][.x[2]], se2 = df_clean[[se_col]][.x[2]], gl2 = df_clean[[gl_col]][.x[2]]
+    est2 = df_clean[[est_col]][.x[2]], se2 = df_clean[[se_col]][.x[2]], gl2 = df_clean[[gl_col]][.x[2]],
+    covariance = if (is.null(covariance)) NA_real_ else
+      covariance[df_clean$.test_row[.x[1]], df_clean$.test_row[.x[2]]]
   ))
 
   mat <- matrix(
@@ -94,7 +98,7 @@
 
 # --- Orquestador Principal ---
 
-calculate_significance <- function(hojas_list, sufijo, type, main_var_prop, des_vars) {
+calculate_significance <- function(hojas_list, sufijo, type, main_var_prop, des_vars, covariance = NULL) {
   est_prefix <- switch(type,
     prop     = "prop",
     mean     = "media",
@@ -133,7 +137,7 @@ calculate_significance <- function(hojas_list, sufijo, type, main_var_prop, des_
     main_cmp_var <- if (type == "prop") main_var_prop else grp_des[1]
 
     purrr::map(sufijo, function(sfx) {
-      df <- hojas_list[[combo]] %>% .filter_out_totals(c(main_cmp_var, main_var_prop))
+      df <- hojas_list[[combo]]
       if (is.null(df) || nrow(df) < 2) return(NULL)
 
       est_col <- paste0(est_prefix, "_", sfx)
@@ -141,17 +145,17 @@ calculate_significance <- function(hojas_list, sufijo, type, main_var_prop, des_
       gl_col  <- paste0(gl_prefix,  "_", sfx)
       if (!all(c(est_col, se_col, gl_col) %in% names(df))) return(NULL)
 
-      .calculate_intra_year_tests(df, main_cmp_var, grp_des, est_col, se_col, gl_col)
+      .calculate_intra_year_tests(df, main_cmp_var, grp_des, est_col, se_col, gl_col,
+                                  covariance[[sfx]][[combo]]$intra)
     }) %>% rlang::set_names(sufijo)
   }) %>% rlang::set_names(names(hojas_list))
   all_tests$intra_year <- purrr::compact(intra_year_list)
 
-  if (length(sufijo) < 2) return(all_tests)
 
   last_sfx <- sufijo[length(sufijo)]
 
   # --- Test 2: Contra Último Año (all combos: nac, single des, multi_des) ---
-  against_last_year_list <- purrr::map(names(hojas_list), function(combo) {
+  against_last_year_list <- purrr::map(if (length(sufijo) > 1) names(hojas_list) else character(), function(combo) {
     grp_des        <- if (combo == "nac") character(0) else strsplit(combo, "__", fixed = TRUE)[[1]]
     key_cols_combo <- get_key_cols(grp_des)
     filter_cols    <- intersect(key_cols_combo, names(hojas_list[[combo]]))
@@ -181,7 +185,7 @@ calculate_significance <- function(hojas_list, sufijo, type, main_var_prop, des_
     if (length(comparisons) == 0) return(NULL)
     df_keys <- dplyr::select(df, dplyr::any_of(key_cols_combo))
     dplyr::bind_cols(df_keys, !!!comparisons)
-  }) %>% rlang::set_names(names(hojas_list))
+  }) %>% rlang::set_names(if (length(sufijo) > 1) names(hojas_list) else character())
   all_tests$against_last_year <- purrr::compact(against_last_year_list)
 
   # --- Test 3: Contra Nacional (skip nac; single des and multi_des) ---
@@ -191,7 +195,7 @@ calculate_significance <- function(hojas_list, sufijo, type, main_var_prop, des_
     key_cols_combo <- get_key_cols(grp_des)
     filter_cols    <- intersect(key_cols_combo, names(hojas_list[[combo]]))
 
-    df          <- hojas_list[[combo]] %>% .drop_all_na_or_empty_key_rows(filter_cols) %>% .filter_out_totals(filter_cols)
+    df          <- hojas_list[[combo]]
     df_nac_base <- hojas_list[["nac"]]
     if (is.null(df) || nrow(df) == 0 || is.null(df_nac_base) || nrow(df_nac_base) == 0) return(NULL)
 
@@ -212,7 +216,8 @@ calculate_significance <- function(hojas_list, sufijo, type, main_var_prop, des_
         if (nrow(df_nac) != 1) return(NA_real_)
         .perform_t_test(
           est1 = df[[est_col]][.x],    se1 = df[[se_col]][.x],    gl1 = df[[gl_col]][.x],
-          est2 = df_nac[[est_col]][1], se2 = df_nac[[se_col]][1], gl2 = df_nac[[gl_col]][1]
+          est2 = df_nac[[est_col]][1], se2 = df_nac[[se_col]][1], gl2 = df_nac[[gl_col]][1],
+          covariance = covariance[[sfx]][[combo]]$national[.x] %||% NA_real_
         )
       })
       tibble::tibble(!!paste0("p_value_", sfx) := p_values)

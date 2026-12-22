@@ -2,7 +2,7 @@ Package: dosr
 Type: Package
 Depends: R (>= 4.1.0)
 Title: Survey Analysis Tools for the Chilean Social Observatory
-Version: 0.3.6
+Version: 0.3.7
 Authors@R:
     person("Gabriel", "Sotomayor", , "gabrielsotomayorl@gmail.com", role = c("aut", "cre"),
            comment = c(ORCID = "0000-0002-9889-9637"))
@@ -25,7 +25,6 @@ License: MIT + file LICENSE
 Language: es
 Encoding: UTF-8
 LazyData: true
-RoxygenNote: 7.3.2
 Imports:
     dplyr,
     survey,
@@ -50,3 +49,4 @@ Config/Needs/website: pkgdown
 VignetteBuilder: knitr
 URL: https://gabrielsotomayorl.github.io/dosr/, https://github.com/GabrielSotomayorl/dosr
 BugReports: https://github.com/GabrielSotomayorl/dosr/issues
+Config/roxygen2/version: 8.1.0

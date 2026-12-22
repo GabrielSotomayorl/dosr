@@ -57,13 +57,18 @@ obs_prop(
 
 \item{usar_etiqueta_var}{Booleano. Si `TRUE` (por defecto), usa la etiqueta de la variable `var` como título en los reportes de Excel. Si es `FALSE` o la variable no tiene etiqueta, usa el nombre de la variable.}
 
-\item{sig}{Booleano. Si `TRUE`, calcula y añade pruebas de significancia estadística a las hojas de reporte con formato. Por defecto es `FALSE`.}
+\item{sig}{Booleano. Calcula pruebas consultables con [obs_tests()],
+independientemente de `save_xlsx` y `formato`. Entre diseños se supone
+independencia. Los contrastes de cuantiles dentro del mismo diseño
+devuelven NA con advertencia. Por defecto es `FALSE`.}
 
 \item{filt}{Expresión de filtro. Acepta tanto una expresión R sin comillas
 (`filt = edad > 18`) como un string (`filt = "edad > 18"`). Ambas formas
 son equivalentes y retrocompatibles.}
 
-\item{rm_na_var}{Booleano. Si `TRUE`, elimina NAs en `var` antes de calcular.}
+\item{rm_na_var}{Booleano. En proporciones, `FALSE` incluye NA como categoría.
+Las estimaciones numéricas usan siempre casos completos de las variables
+analizadas, tanto para estimaciones como para conteos y fiabilidad.}
 
 \item{rm_na_des}{Booleano. Si `TRUE`, excluye las observaciones con `NA` en las variables de desagregación correspondientes a
 cada tabla solicitada.}
@@ -128,6 +133,8 @@ que `1 - nivel_confianza` en las tablas de significancia. Por defecto `FALSE`.}
 }
 \value{
 Un data.frame con los resultados consolidados (invisiblemente).
+  Conserva las pruebas y tablas del reporte en atributos; use [obs_tests()]
+  para consultar las pruebas y [obs_export()] para exportar sin recalcular.
 }
 \description{
 Procesa uno o más `tbl_svy` para calcular proporciones.

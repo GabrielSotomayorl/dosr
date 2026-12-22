@@ -40,7 +40,7 @@ calculate_estimates <- function(dsgn,
   if (!is.null(filt) && nzchar(filt)) {
     dsgn <- dsgn %>% srvyr::filter(!!rlang::parse_expr(filt))
   }
-  if (rm_na_var) {
+  if (rm_na_var || type != "prop") {
     if (!is.null(analysis_vars) && length(analysis_vars) > 0) {
       dsgn <- dsgn %>% srvyr::filter(dplyr::if_all(dplyr::all_of(analysis_vars), ~ !is.na(.x)))
     }

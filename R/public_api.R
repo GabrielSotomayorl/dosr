@@ -44,6 +44,8 @@ create_lightweight_designs <- function(design_list, main_var, des_vars, filter_v
 #'   categorías de `var` que se muestran en el resultado y el reporte Excel.
 #'   Los códigos pueden ser no consecutivos, como en variables `haven_labelled`.
 #' @return Un data.frame con los resultados consolidados (invisiblemente).
+#'   Conserva las pruebas y tablas del reporte en atributos; use [obs_tests()]
+#'   para consultar las pruebas y [obs_export()] para exportar sin recalcular.
 #' @examples
 #' library(srvyr)
 #' library(dplyr)
@@ -129,36 +131,33 @@ obs_prop <- function(designs,
   }
 
   lista_tests <- NULL
-  if (sig && formato) {
+  if (sig) {
     if (verbose) message("... calculando pruebas de significancia...")
     lista_tests <- calculate_significance(hojas_list, sufijo, type = "prop",
-                                          main_var_prop = var, des_vars = des)
+                                          main_var_prop = var, des_vars = des,
+      covariance = .significance_covariance(
+        ml$light, hojas_list, "prop", var, des, filt, rm_na_var, porcentaje = porcentaje
+      ))
   }
 
   resultado_final <- .finalize_results(hojas_list, keys_prop, designs, "prop", des,
                                        sort_extra = var)
 
-  if (save_xlsx) {
-    dir.create(dir, showWarnings = FALSE, recursive = TRUE)
-    des_tag <- if (!is.null(des)) paste(des, collapse = "-") else "nac"
-    filepath <- .build_excel_path(
-      dir, paste0(var, "_", des_tag),
-      paste0("_", paste(sufijo, collapse = "-"), "_PROP"), filename
-    )
-    if (formato) {
-      generate_prop_report(hojas_list, filepath, var, des, sufijo, porcentaje, decimales,
-                           designs, consolidated_df = resultado_final,
-                           nombre_indicador = nombre_indicador, lista_tests = lista_tests,
-                           snac = snac, mostrar_pct_fiable = mostrar_pct_fiable,
-                           mostrar_evaluacion_general = mostrar_evaluacion_general,
-                           color_fiabilidad = color_fiabilidad,
-                           color_significancia = color_significancia,
-                           nivel_confianza = nivel_confianza, notas = notas, fuente = fuente,
-                           verbose = verbose)
-    } else {
-      .save_simple_xlsx(dir, filepath, resultado_final, verbose = verbose)
-    }
-  }
+  resultado_final <- .attach_result(
+    resultado_final, hojas_list, lista_tests, type = "prop",
+    report = list(
+      var = var, des = des, sufijo = sufijo, porcentaje = porcentaje, decimales = decimales,
+      nombre_indicador = nombre_indicador, snac = snac,
+      mostrar_pct_fiable = mostrar_pct_fiable,
+      mostrar_evaluacion_general = mostrar_evaluacion_general,
+      color_fiabilidad = color_fiabilidad, color_significancia = color_significancia,
+      nivel_confianza = nivel_confianza, notas = notas, fuente = fuente,
+      factor_levels = get_all_levels(designs, c(var, des))
+    ),
+    stem = paste0(var, "_", if (length(des)) paste(des, collapse = "-") else "nac"),
+    suffix = paste0("_", paste(sufijo, collapse = "-"), "_PROP")
+  )
+  if (save_xlsx) obs_export(resultado_final, dir, filename, formato, verbose)
   if (verbose) message("Proceso completado.")
   invisible(resultado_final)
 }
@@ -174,11 +173,16 @@ obs_prop <- function(designs,
 #' @param multi_des Booleano. Si `TRUE` (por defecto), calcula todas las combinaciones de `des`. Si `FALSE`, solo calcula las desagregaciones simples.
 #' @param es_var_estudio Booleano. Si `TRUE`, aplica criterios de fiabilidad menos estrictos para el tamaño muestral. Por defecto es `FALSE`.
 #' @param usar_etiqueta_var Booleano. Si `TRUE` (por defecto), usa la etiqueta de la variable `var` como título en los reportes de Excel. Si es `FALSE` o la variable no tiene etiqueta, usa el nombre de la variable.
-#' @param sig Booleano. Si `TRUE`, calcula y añade pruebas de significancia estadística a las hojas de reporte con formato. Por defecto es `FALSE`.
+#' @param sig Booleano. Calcula pruebas consultables con [obs_tests()],
+#'   independientemente de `save_xlsx` y `formato`. Entre diseños se supone
+#'   independencia. Los contrastes de cuantiles dentro del mismo diseño
+#'   devuelven NA con advertencia. Por defecto es `FALSE`.
 #' @param filt Expresión de filtro. Acepta tanto una expresión R sin comillas
 #'   (`filt = edad > 18`) como un string (`filt = "edad > 18"`). Ambas formas
 #'   son equivalentes y retrocompatibles.
-#' @param rm_na_var Booleano. Si `TRUE`, elimina NAs en `var` antes de calcular.
+#' @param rm_na_var Booleano. En proporciones, `FALSE` incluye NA como categoría.
+#'   Las estimaciones numéricas usan siempre casos completos de las variables
+#'   analizadas, tanto para estimaciones como para conteos y fiabilidad.
 #' @param rm_na_des Booleano. Si `TRUE`, excluye las observaciones con `NA` en las variables de desagregación correspondientes a
 #'   cada tabla solicitada.
 #' @param parallel Booleano. Activa el cálculo en paralelo. Con un único diseño
@@ -213,6 +217,8 @@ obs_prop <- function(designs,
 #' @param nivel_confianza Numérico. Nivel de confianza para intervalos y pruebas de significancia. Por defecto `0.95`.
 #' @param verbose Booleano. Si `TRUE` (por defecto), muestra mensajes de progreso.
 #' @return Un data.frame con los resultados consolidados (invisiblemente).
+#'   Conserva las pruebas y tablas del reporte en atributos; use [obs_tests()]
+#'   para consultar las pruebas y [obs_export()] para exportar sin recalcular.
 #' @examples
 #' library(srvyr)
 #' library(dplyr)
@@ -288,35 +294,32 @@ obs_media <- function(designs,
                                   all_designs = designs, type = "mean")
 
   lista_tests <- NULL
-  if (sig && formato) {
+  if (sig) {
     if (verbose) message("... calculando pruebas de significancia...")
     lista_tests <- calculate_significance(hojas_list, sufijo, type = "mean",
-                                          main_var_prop = NULL, des_vars = des)
+                                          main_var_prop = NULL, des_vars = des,
+      covariance = .significance_covariance(
+        ml$light, hojas_list, "mean", var, des, filt, rm_na_var
+      ))
   }
 
   resultado_final <- .finalize_results(hojas_list, keys_media, designs, "mean", des)
 
-  if (save_xlsx) {
-    dir.create(dir, showWarnings = FALSE, recursive = TRUE)
-    des_tag <- if (!is.null(des)) paste(des, collapse = "-") else "nac"
-    filepath <- .build_excel_path(
-      dir, paste0(var, "_", des_tag),
-      paste0("_", paste(sufijo, collapse = "-"), "_MEDIA"), filename
-    )
-    if (formato) {
-      generate_mean_report(hojas_list, filepath, var, des, sufijo, decimales,
-                           designs = designs, consolidated_df = resultado_final,
-                           nombre_indicador = nombre_indicador, lista_tests = lista_tests,
-                           snac = snac, mostrar_pct_fiable = mostrar_pct_fiable,
-                           mostrar_evaluacion_general = mostrar_evaluacion_general,
-                           color_fiabilidad = color_fiabilidad,
-                           color_significancia = color_significancia,
-                           nivel_confianza = nivel_confianza, notas = notas, fuente = fuente,
-                           verbose = verbose)
-    } else {
-      .save_simple_xlsx(dir, filepath, resultado_final, verbose = verbose)
-    }
-  }
+  resultado_final <- .attach_result(
+    resultado_final, hojas_list, lista_tests, type = "mean",
+    report = list(
+      var = var, des = des, sufijo = sufijo, decimales = decimales,
+      nombre_indicador = nombre_indicador, snac = snac,
+      mostrar_pct_fiable = mostrar_pct_fiable,
+      mostrar_evaluacion_general = mostrar_evaluacion_general,
+      color_fiabilidad = color_fiabilidad, color_significancia = color_significancia,
+      nivel_confianza = nivel_confianza, notas = notas, fuente = fuente,
+      factor_levels = get_all_levels(designs, c(des))
+    ),
+    stem = paste0(var, "_", if (length(des)) paste(des, collapse = "-") else "nac"),
+    suffix = paste0("_", paste(sufijo, collapse = "-"), "_MEDIA")
+  )
+  if (save_xlsx) obs_export(resultado_final, dir, filename, formato, verbose)
   if (verbose) message("Proceso completado.")
   invisible(resultado_final)
 }
@@ -326,6 +329,8 @@ obs_media <- function(designs,
 #' @description Procesa uno o más `tbl_svy` para calcular totales ponderados.
 #' @inheritParams obs_media
 #' @return Un data.frame con los resultados consolidados (invisiblemente).
+#'   Conserva las pruebas y tablas del reporte en atributos; use [obs_tests()]
+#'   para consultar las pruebas y [obs_export()] para exportar sin recalcular.
 #' @examples
 #' library(srvyr)
 #' library(dplyr)
@@ -401,35 +406,32 @@ obs_total <- function(designs,
                                   all_designs = designs, type = "total")
 
   lista_tests <- NULL
-  if (sig && formato) {
+  if (sig) {
     if (verbose) message("... calculando pruebas de significancia...")
     lista_tests <- calculate_significance(hojas_list, sufijo, type = "total",
-                                          main_var_prop = NULL, des_vars = des)
+                                          main_var_prop = NULL, des_vars = des,
+      covariance = .significance_covariance(
+        ml$light, hojas_list, "total", var, des, filt, rm_na_var
+      ))
   }
 
   resultado_final <- .finalize_results(hojas_list, keys_total, designs, "total", des)
 
-  if (save_xlsx) {
-    dir.create(dir, showWarnings = FALSE, recursive = TRUE)
-    des_tag <- if (!is.null(des)) paste(des, collapse = "-") else "nac"
-    filepath <- .build_excel_path(
-      dir, paste0(var, "_", des_tag),
-      paste0("_", paste(sufijo, collapse = "-"), "_TOTAL"), filename
-    )
-    if (formato) {
-      generate_total_report(hojas_list, filepath, var, des, sufijo, decimales,
-                            designs = designs, consolidated_df = resultado_final,
-                            nombre_indicador = nombre_indicador, lista_tests = lista_tests,
-                            snac = snac, mostrar_pct_fiable = mostrar_pct_fiable,
-                            mostrar_evaluacion_general = mostrar_evaluacion_general,
-                            color_fiabilidad = color_fiabilidad,
-                            color_significancia = color_significancia,
-                            nivel_confianza = nivel_confianza, notas = notas, fuente = fuente,
-                           verbose = verbose)
-    } else {
-      .save_simple_xlsx(dir, filepath, resultado_final, verbose = verbose)
-    }
-  }
+  resultado_final <- .attach_result(
+    resultado_final, hojas_list, lista_tests, type = "total",
+    report = list(
+      var = var, des = des, sufijo = sufijo, decimales = decimales,
+      nombre_indicador = nombre_indicador, snac = snac,
+      mostrar_pct_fiable = mostrar_pct_fiable,
+      mostrar_evaluacion_general = mostrar_evaluacion_general,
+      color_fiabilidad = color_fiabilidad, color_significancia = color_significancia,
+      nivel_confianza = nivel_confianza, notas = notas, fuente = fuente,
+      factor_levels = get_all_levels(designs, c(des))
+    ),
+    stem = paste0(var, "_", if (length(des)) paste(des, collapse = "-") else "nac"),
+    suffix = paste0("_", paste(sufijo, collapse = "-"), "_TOTAL")
+  )
+  if (save_xlsx) obs_export(resultado_final, dir, filename, formato, verbose)
   if (verbose) message("Proceso completado.")
   invisible(resultado_final)
 }
@@ -449,7 +451,7 @@ obs_total <- function(designs,
 #' @param rm_na_var Booleano. Si `TRUE`, elimina observaciones con `NA` en el
 #'   **numerador o** el **denominador** antes de calcular la razón.
 #'
-#' @return Un `data.frame` con los resultados consolidados (invisiblemente).
+#' @inherit obs_media return
 #' @examples
 #' library(srvyr)
 #' library(dplyr)
@@ -558,36 +560,32 @@ obs_ratio <- function(designs,
                                   all_designs = designs, type = "ratio")
 
   lista_tests <- NULL
-  if (sig && formato) {
+  if (sig) {
     if (verbose) message("... calculando pruebas de significancia...")
     lista_tests <- calculate_significance(hojas_list, sufijo, type = "ratio",
-                                          main_var_prop = NULL, des_vars = des)
+                                          main_var_prop = NULL, des_vars = des,
+      covariance = .significance_covariance(
+        ml$light, hojas_list, "ratio", nombre_indicador, des, filt, rm_na_var, ratio_vars = list(num = num, den = den)
+      ))
   }
 
   resultado_final <- .finalize_results(hojas_list, keys_ratio, designs, "ratio", des)
 
-  if (save_xlsx) {
-    dir.create(dir, showWarnings = FALSE, recursive = TRUE)
-    des_tag   <- if (!is.null(des)) paste(des, collapse = "-") else "nac"
-    ratio_tag <- paste(num, den, sep = "-")
-    filepath <- .build_excel_path(
-      dir, paste0(ratio_tag, "_", des_tag),
-      paste0("_", paste(sufijo, collapse = "-"), "_RATIO"), filename
-    )
-    if (formato) {
-      generate_ratio_report(hojas_list, filepath, nombre_indicador, des, sufijo, decimales,
-                            designs = designs, consolidated_df = resultado_final,
-                            nombre_indicador = nombre_indicador, lista_tests = lista_tests,
-                            snac = snac, mostrar_pct_fiable = mostrar_pct_fiable,
-                            mostrar_evaluacion_general = mostrar_evaluacion_general,
-                            color_fiabilidad = color_fiabilidad,
-                            color_significancia = color_significancia,
-                            nivel_confianza = nivel_confianza, notas = notas, fuente = fuente,
-                           verbose = verbose)
-    } else {
-      .save_simple_xlsx(dir, filepath, resultado_final, verbose = verbose)
-    }
-  }
+  resultado_final <- .attach_result(
+    resultado_final, hojas_list, lista_tests, type = "ratio",
+    report = list(
+      var = nombre_indicador, des = des, sufijo = sufijo, decimales = decimales,
+      nombre_indicador = nombre_indicador, snac = snac,
+      mostrar_pct_fiable = mostrar_pct_fiable,
+      mostrar_evaluacion_general = mostrar_evaluacion_general,
+      color_fiabilidad = color_fiabilidad, color_significancia = color_significancia,
+      nivel_confianza = nivel_confianza, notas = notas, fuente = fuente,
+      factor_levels = get_all_levels(designs, c(des))
+    ),
+    stem = paste0(paste(num, den, sep = "-"), "_", if (length(des)) paste(des, collapse = "-") else "nac"),
+    suffix = paste0("_", paste(sufijo, collapse = "-"), "_RATIO")
+  )
+  if (save_xlsx) obs_export(resultado_final, dir, filename, formato, verbose)
   if (verbose) message("Proceso completado.")
   invisible(resultado_final)
 }
@@ -598,6 +596,8 @@ obs_ratio <- function(designs,
 #' @inheritParams obs_media
 #' @param cuant Probabilidad del cuantil a calcular. Debe estar entre 0 y 1. Por defecto `0.5` (mediana).
 #' @return Un data.frame con los resultados consolidados (invisiblemente).
+#'   Conserva las pruebas y tablas del reporte en atributos; use [obs_tests()]
+#'   para consultar las pruebas y [obs_export()] para exportar sin recalcular.
 #' @examples
 #' library(srvyr)
 #' library(dplyr)
@@ -681,36 +681,33 @@ obs_cuantil <- function(designs,
                                     all_designs = designs, type = "quantile")
 
   lista_tests <- NULL
-  if (sig && formato) {
+  if (sig) {
     if (verbose) message("... calculando pruebas de significancia...")
     lista_tests <- calculate_significance(hojas_list, sufijo, type = "quantile",
-                                          main_var_prop = NULL, des_vars = des)
+                                          main_var_prop = NULL, des_vars = des,
+      covariance = .significance_covariance(
+        ml$light, hojas_list, "quantile", var, des, filt, rm_na_var
+      ))
   }
 
   resultado_final <- .finalize_results(hojas_list, keys_cuantil, designs, "quantile", des)
 
-  if (save_xlsx) {
-    dir.create(dir, showWarnings = FALSE, recursive = TRUE)
-    des_tag   <- if (!is.null(des)) paste(des, collapse = "-") else "nac"
-    cuant_tag <- gsub("[^0-9A-Za-z]", "_", formatC(cuant, format = "f", digits = 2))
-    filepath <- .build_excel_path(
-      dir, paste0(var, "_", des_tag),
-      paste0("_", paste(sufijo, collapse = "-"), "_CUANTIL_", cuant_tag), filename
-    )
-    if (formato) {
-      generate_quantile_report(hojas_list, filepath, var, des, sufijo, cuant, decimales,
-                               designs = designs, consolidated_df = resultado_final,
-                               nombre_indicador = nombre_indicador, lista_tests = lista_tests,
-                               snac = snac, mostrar_pct_fiable = mostrar_pct_fiable,
-                               mostrar_evaluacion_general = mostrar_evaluacion_general,
-                               color_fiabilidad = color_fiabilidad,
-                               color_significancia = color_significancia,
-                               nivel_confianza = nivel_confianza, notas = notas, fuente = fuente,
-                               verbose = verbose)
-    } else {
-      .save_simple_xlsx(dir, filepath, resultado_final, verbose = verbose)
-    }
-  }
+  resultado_final <- .attach_result(
+    resultado_final, hojas_list, lista_tests, type = "quantile",
+    report = list(
+      var = var, des = des, sufijo = sufijo, cuant = cuant, decimales = decimales,
+      nombre_indicador = nombre_indicador, snac = snac,
+      mostrar_pct_fiable = mostrar_pct_fiable,
+      mostrar_evaluacion_general = mostrar_evaluacion_general,
+      color_fiabilidad = color_fiabilidad, color_significancia = color_significancia,
+      nivel_confianza = nivel_confianza, notas = notas, fuente = fuente,
+      factor_levels = get_all_levels(designs, c(des))
+    ),
+    stem = paste0(var, "_", if (length(des)) paste(des, collapse = "-") else "nac"),
+    suffix = paste0("_", paste(sufijo, collapse = "-"), "_CUANTIL_",
+      gsub("[^0-9A-Za-z]", "_", formatC(cuant, format = "f", digits = 2)))
+  )
+  if (save_xlsx) obs_export(resultado_final, dir, filename, formato, verbose)
   if (verbose) message("Proceso completado.")
   invisible(resultado_final)
 }

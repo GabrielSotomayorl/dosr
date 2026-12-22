@@ -101,7 +101,7 @@
       .survey_restore_groups(grouped_design$mapping, groups)
   }
 
-  out %>% dplyr::mutate(cv = se / estimate)
+  out %>% dplyr::mutate(cv = ifelse(is.finite(estimate) & estimate != 0, se / abs(estimate), NA_real_))
 }
 
 .survey_direct_prop <- function(design, groups, variable) {

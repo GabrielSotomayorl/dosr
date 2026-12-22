@@ -24,14 +24,14 @@ test_that(".perform_t_test devuelve NA cuando SE es Inf", {
   expect_true(is.na(p))
 })
 
-test_that("calculate_significance con un solo sufijo retorna solo intra_year (sin tests inter-año)", {
+test_that("calculate_significance con un solo sufijo no calcula tests inter-año", {
   hojas <- list(nac = data.frame(prop_2022 = 0.3, se_2022 = 0.02, gl_2022 = 50))
   result <- dosr:::calculate_significance(hojas, sufijo = "2022", type = "prop",
                                            main_var_prop = "cat", des_vars = NULL)
   expect_type(result, "list")
   expect_true("intra_year" %in% names(result))
-  expect_null(result$against_last_year)
-  expect_null(result$against_national)
+  expect_length(result$against_last_year, 0)
+  expect_length(result$against_national, 0)
 })
 
 test_that("significancias de proporciones conservan orden de desagregación y categoría", {

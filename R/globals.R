@@ -2,7 +2,7 @@
 # Archivo: globals.R (VERSIÓN FINAL)
 # ---------------------------------------------------------------------------- #
 
-utils::globalVariables(c(
+utils::globalVariables(c(".test_row", ".psu_nested", ".stratum",
   ".",
   ".data",
   ".dosr_domain",

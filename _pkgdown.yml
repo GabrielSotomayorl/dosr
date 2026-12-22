@@ -50,13 +50,15 @@ reference:
   - title: "Funciones principales"
     desc: >
       Estimaciones para una o más rondas de encuesta. Todas generan
-      un reporte en Excel con hoja consolidada y hojas de formato.
+      opcionalmente un reporte en Excel con hoja consolidada y hojas de formato.
     contents:
       - obs_prop
       - obs_media
       - obs_total
       - obs_ratio
       - obs_cuantil
+      - obs_tests
+      - obs_export
 
   - title: "Perfilado de variables binarias"
     desc: >

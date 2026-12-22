@@ -1,3 +1,17 @@
+# dosr 0.3.7
+
+* `obs_tests()` permite consultar pruebas sin Excel; `obs_export()` exporta
+  resultados guardados sin recalcular ni conservar el diseño. Las funciones
+  `obs_*` siguen devolviendo una tabla. `multi_bin()` admite `save_xlsx = FALSE`.
+* Los contrastes dentro de una encuesta incorporan la covarianza de Taylor,
+  calculada por bloques. Excel incluye el contraste nacional con un solo año. Entre diseños
+  se supone independencia. Los contrastes internos de cuantiles devuelven NA
+  con advertencia, porque todavía no se dispone de su covarianza conjunta.
+* Se corrige el CV de medias y razones negativas. Con estimación cero el CV
+  es NA; con varianza nula, un contraste entre valores distintos devuelve NA.
+* Las estimaciones numéricas, sus conteos y su fiabilidad usan casos completos.
+  `multi_bin()` valida valores 0/1/NA y calcula grados de libertad por indicador.
+
 # dosr 0.3.6
 
 **Rendimiento**
