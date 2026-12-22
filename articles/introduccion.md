@@ -23,10 +23,10 @@ remotes::install_github("GabrielSotomayorl/dosr")
 
 ## Datos incluidos
 
-El paquete incluye dos subconjuntos de la Encuesta CASEN listos para
-usar: `casen_2022` (202 231 hogares) y `casen_2024` (218 367 hogares).
-Ambas contienen las variables necesarias para reproducir todos los
-ejemplos de esta viñeta.
+En las dos bases de la Encuesta CASEN incluidas en el paquete, cada fila
+corresponde a una persona. `casen_2022` contiene 202 231 personas y
+`casen_2024`, 218 367. Ambas bases incluyen las variables necesarias
+para reproducir los ejemplos de esta viñeta.
 
 ``` r
 
